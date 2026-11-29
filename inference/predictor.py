@@ -1,7 +1,7 @@
 import torch
 import numpy as np
 import time
-from torchvision import transforms
+from data.transforms import build_eval_transform
 from models.autoencoder import AutoEncoder
 from models.controller import ControlNet
 
@@ -22,11 +22,10 @@ class Predictor:
         self.ctrl.load_state_dict(torch.load(ctrl_path, map_location=device))
         self.ctrl.eval()
         
-        self.transform = transforms.Compose([
-            transforms.ToPILImage(),
-            transforms.Resize(tuple(config['models']['autoencoder']['img_size'])),
-            transforms.ToTensor(),
-        ])
+        self.transform = build_eval_transform(
+            config['models']['autoencoder']['img_size'],
+            from_numpy=True,
+        )
         self.last_latency_ms = 0.0
         print("Models loaded and Predictor ready.")
 

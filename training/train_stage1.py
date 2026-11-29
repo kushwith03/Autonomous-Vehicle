@@ -1,7 +1,7 @@
 import torch
-from torchvision import transforms
 from torch.utils.data import DataLoader
 from data.dataset import CarlaDataset
+from data.transforms import build_train_transform
 from models.autoencoder import AutoEncoder
 from training.trainer import Trainer
 from utils.helpers import get_device, load_config
@@ -10,10 +10,7 @@ def train_ae(config_path):
     cfg = load_config(config_path)
     device = get_device(cfg['device'])
     
-    transform = transforms.Compose([
-        transforms.Resize(tuple(cfg['models']['autoencoder']['img_size'])),
-        transforms.ToTensor(),
-    ])
+    transform = build_train_transform(cfg['models']['autoencoder']['img_size'])
     
     dataset = CarlaDataset(cfg['paths']['train_list'], cfg['paths']['data_root'], transform)
     if len(dataset) == 0:

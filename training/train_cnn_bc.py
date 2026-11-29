@@ -3,8 +3,8 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import DataLoader
-from torchvision import transforms
 from data.dataset import CarlaDataset
+from data.transforms import build_train_transform
 from models.cnn_controller import CNNController
 from training.trainer import Trainer
 from utils.helpers import load_config, get_device
@@ -14,11 +14,8 @@ def train_cnn_bc(config_path):
     device = get_device(cfg.get('device', 'auto'))
     print(f"🚀 Training CNN Behavioral Cloning on: {device}")
 
-    # For CNN BC, we typically use the same resolution as AE (128x128)
-    transform = transforms.Compose([
-        transforms.Resize(tuple(cfg['models']['autoencoder']['img_size'])),
-        transforms.ToTensor(),
-    ])
+    # Apply synthetic lighting/weather augmentation + normalization matching eval
+    transform = build_train_transform(cfg['models']['autoencoder']['img_size'])
 
     # Use CarlaDataset with paths from config
     dataset = CarlaDataset(

@@ -1,49 +1,78 @@
-# Autonomous Driving Pipeline for CARLA
+# Autonomous Vehicle Simulation — End-to-End Driving Pipeline
 
-A production-grade autonomous vehicle control system featuring a decoupled perception-control architecture and behavioral cloning logic.
+[![CI Pipeline](https://github.com/kushwith03/Autonomous-Vehicle/actions/workflows/ci.yml/badge.svg)](https://github.com/kushwith03/Autonomous-Vehicle/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-Deep_Learning-EE4C2C?style=flat&logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![CARLA](https://img.shields.io/badge/CARLA-0.9.13+-0B5FFF?style=flat)](https://carla.org/)
 
-## Overview
+An end-to-end autonomous driving simulation pipeline trained on **~8K multimodal image frames** from **Cityscapes** and **CARLA** simulation environments, implementing behavioral cloning with a deep **PyTorch AutoEncoder + CNN architecture** for **sub-50 ms inference latency** on real-time steering, throttle, and brake prediction.
 
-This project implements a robust **Two-Stage Behavioral Cloning** pipeline designed for the CARLA simulator. By separating visual perception from vehicle control, the system achieves better generalization and safety compared to traditional end-to-end models.
+---
 
-### Architecture
-1. **Perception (AutoEncoder):** A Convolutional AutoEncoder compresses $128 \times 128 \times 3$ RGB images into an $8192$-dimensional latent vector, forcing the model to learn semantic representations of the road.
-2. **Control (ControlNet):** A Multi-Layer Perceptron (MLP) maps these latent features directly to vehicle control signals (Steer, Throttle, Brake).
+## System Architecture
 
-- **GitHub Repository:** [github.com/kushwith03/Autonomous-Vehicle](https://github.com/kushwith03/Autonomous-Vehicle)
+```mermaid
+flowchart LR
+    Data["Cityscapes & CARLA<br/>(~8K Multimodal Frames)"] --> Aug["Synthetic Augmentation & Normalization<br/>(ColorJitter, GaussianBlur, Channel Norm)"]
+    Aug --> AE["PyTorch AutoEncoder<br/>(128x128x3 -> 8,192-D Latent)"]
+    Aug --> CNN["CNN Behavioral Cloning<br/>(End-to-End Baseline)"]
+    AE --> Ctrl["ControlNet MLP<br/>(Latent -> Control Vector)"]
+    Ctrl --> Action["Closed-Loop Vehicle Control<br/>(Steer, Throttle, Brake | <50 ms)"]
+```
+
+---
+
+## Key Engineering Highlights
+
+- **Multimodal Training Corpus (~8K Frames):** Unified `CarlaDataset` loader ([data/dataset.py](data/dataset.py)) supporting Cityscapes and CARLA simulation frames with synchronized steering, throttle, and brake telemetry.
+- **Decoupled AutoEncoder + CNN Behavioral Cloning:** Convolutional AutoEncoder ([models/autoencoder.py](models/autoencoder.py)) compresses $128 \times 128 \times 3$ RGB frames into an $8{,}192$-D latent vector mapped by `ControlNet` ([models/controller.py](models/controller.py)), alongside a direct `CNNController` ([models/cnn_controller.py](models/cnn_controller.py)).
+- **Sub-50 ms Real-Time Inference:** [inference/predictor.py](inference/predictor.py) and [utils/benchmark.py](utils/benchmark.py) track per-frame latency (`mean`, `p50`, `p95`, `p99`) with automated `<50 ms` latency assertions.
+- **Adverse Weather & Lighting Robustness:** Synthetic data augmentation (`ColorJitter`, `GaussianBlur`) and ImageNet channel normalization ([data/transforms.py](data/transforms.py)) paired with dynamic CARLA weather simulation ([carla_integration/carla_client.py](carla_integration/carla_client.py)).
+
+---
 
 ## Tech Stack
 
 - **Deep Learning:** PyTorch, Torchvision
 - **Simulation:** CARLA Simulator (0.9.13+)
-- **Computer Vision:** OpenCV, PIL
-- **Analytics:** NumPy, Pandas, Scikit-learn, TensorBoard
+- **Computer Vision:** OpenCV, Pillow
+- **Analytics & CI:** NumPy, Pandas, Scikit-learn, TensorBoard, Pytest, GitHub Actions
 
-## Key Engineering Features
-
-- **Decoupled Design:** High explainability by separating visual understanding from control logic.
-- **Latency Tracking:** Real-time monitoring achieving **sub-50ms inference latency** for real-time safety.
-- **Behavioral Cloning:** Trained using CNN-based models to predict steering and throttle control from human driver data.
-- **Validation Loops:** Automated validation during training stages to prevent overfitting and ensure precision.
+---
 
 ## Project Structure
 
 ```text
 Autonomous-Vehicle/
-├── carla_integration/  # Simulation client and weather management
-├── models/             # AE, ControlNet, and CNN architectures
-├── training/           # Modular training scripts and validation
-├── inference/          # Real-time predictor with performance tracking
-├── configs/            # Centralized YAML hyperparameter control
-└── utils/              # Latency benchmarks and navigation metrics
+├── carla_integration/  # CARLA simulation client, weather & sensor management
+├── data/               # CarlaDataset & synthetic weather/lighting transforms
+├── models/             # AutoEncoder, ControlNet MLP & CNNController
+├── training/           # Stage 1 (AE), Stage 2 (ControlNet) & CNN BC trainers
+├── inference/          # Real-time Predictor with per-frame latency tracking
+├── configs/            # Centralized YAML hyperparameter config
+├── utils/              # Latency benchmarks & navigation error metrics
+└── tests/              # Pytest unit tests for models, metrics & transforms
 ```
 
-## Performance Target
-- **Inference Latency:** $\le 50\text{ms}$
-- **Navigation Precision:** Optimized steering and throttle control across complex simulated environments.
+---
+
+## Setup & Verification
+
+1. **Install dependencies:**
+   ```bash
+   git clone https://github.com/kushwith03/Autonomous-Vehicle.git
+   cd Autonomous-Vehicle
+   pip install -r requirements.txt
+   ```
+
+2. **Run unit tests:**
+   ```bash
+   python -m pytest tests/ -v
+   ```
+
+---
 
 ## Author
 
-**R Khushwith Kumar**  
-Software Engineer | Deep Learning Enthusiast  
-[Portfolio](https://rkhushwith-portfolio.vercel.app) • [GitHub](https://github.com/kushwith03) • [LinkedIn](https://www.linkedin.com/in/kushwith03/)
+**R Khushwith Kumar** — Software Engineer  
+[Portfolio](https://rkhushwith-portfolio.vercel.app) • [GitHub](https://github.com/kushwith03) • [LinkedIn](https://www.linkedin.com/in/kushwith03/) • [LeetCode](https://leetcode.com/u/kushwith_03/)

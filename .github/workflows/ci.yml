@@ -10,14 +10,14 @@ jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - name: Set up Python 3.8
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.10
         uses: actions/setup-python@v4
         with:
-          python-version: "3.8"
+          python-version: "3.10"
       - name: Install dependencies (no CARLA)
         run: |
-          pip install torch==1.13.1+cpu torchvision==0.14.1+cpu -f https://download.pytorch.org/whl/torch_stable.html
+          pip install torch==2.1.2+cpu torchvision==0.16.2+cpu --index-url https://download.pytorch.org/whl/cpu
           pip install numpy pandas pyyaml pillow scikit-learn tqdm tensorboard pytest
       - name: Run unit tests
         run: python -m pytest tests/ -v --tb=short
@@ -26,5 +26,6 @@ jobs:
           python -c "from models.autoencoder import AutoEncoder; print('AE OK')"
           python -c "from models.controller import ControlNet; print('ControlNet OK')"
           python -c "from models.cnn_controller import CNNController; print('CNNController OK')"
+          python -c "from data.transforms import build_train_transform, build_eval_transform; print('Transforms OK')"
           python -c "from utils.benchmark import benchmark_inference; print('Benchmark OK')"
           python -c "from utils.metrics import compute_navigation_error; print('Metrics OK')"
